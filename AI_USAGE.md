@@ -1,4 +1,3 @@
-
 # SmartBlur – Mesterséges intelligencia használatának dokumentációja
 
 ## 1. Felhasznált AI-eszköz
@@ -18,6 +17,10 @@ A segítség elsősorban az alábbi területekre terjedt ki:
 - Koordinátakezelési megoldások kialakítása.
 - IoU-alapú duplikációszűrés megvalósítása.
 - Gaussian Blur képfeldolgozás alkalmazása.
+- Videók képkockánkénti feldolgozásának kialakítása.
+- A videóban mozgó személyek és gépjárművek követésének megvalósítása.
+- A kép- és videófeldolgozáshoz közös beállítások kialakítása.
+- Feldolgozási statisztikák megjelenítése.
 
 A kapott kódrészleteket a projekt meglévő felépítéséhez igazítottam, majd a helyi fejlesztőkörnyezetben ellenőriztem.
 
@@ -34,6 +37,8 @@ Különösen az alábbi témákban:
 - IoU-alapú duplikációszűrés működése.
 - Gaussian Blur algoritmus működése és alkalmazása.
 - A különböző AI-modellek összekapcsolása egy közös képfeldolgozó folyamatban.
+- Videóképkockák feldolgozása és objektumkövetés.
+- A feldolgozási FPS és a videó eredeti képkockasebességének jelentése.
 
 ## 4. Hibakeresés
 
@@ -41,14 +46,16 @@ A fejlesztés során a ChatGPT segítséget nyújtott a felmerülő programozás
 
 A hibakeresés többek között az alábbi területeket érintette:
 
-- AI-modellek betöltésével kapcsolatos problémák.
+- Modellek betöltésével kapcsolatos problémák.
 - Fájlútvonalak és modellútvonalak kezelése.
 - OpenCV és YuNet integrációs problémák.
 - Python-függvények működésével kapcsolatos hibák.
 - Streamlit felhasználói felület működése.
-- A képfeldolgozó pipeline egyes lépéseinek ellenőrzése.
+- A képfeldolgozó és videófeldolgozó folyamat egyes lépéseinek ellenőrzése.
+- Videókódolással és a lejátszható MP4-kimenet előállításával kapcsolatos problémák.
+- A videó előnézetének és a feldolgozási statisztikáknak a megjelenítése.
 
-A javasolt módosításokat a helyi fejlesztőkörnyezetben teszteltem.
+A javasolt módosításokat a helyi fejlesztőkörnyezetben ellenőriztem.
 
 ## 5. Konkrét fejlesztési példák
 
@@ -74,15 +81,35 @@ A javasolt módosításokat a helyi fejlesztőkörnyezetben teszteltem.
 
 **Ellenőrzés:** A felismerést helyi tesztképeken ellenőriztem.
 
-### 5.3. Hibakeresés
+### 5.3. Videófeldolgozás és objektumkövetés
 
-**Feladat:** A képfeldolgozó rendszer működése során felmerülő hibák javítása.
+**Feladat:** Videók képkockánkénti feldolgozása, a mozgó objektumok követése és az érzékeny területek elmosása.
+
+**Prompt:** Hogyan lehet egy feltöltött videót képkockákra bontani, a személyeket és gépjárműveket követni, majd az anonimizált képkockákból új videót készíteni?
+
+**Kapott eredmény:** Segítséget kaptam a videófeldolgozási folyamat felépítéséhez, a ByteTrack követési módszer használatához és a feldolgozott videó mentéséhez.
+
+**Ellenőrzés:** A videófeldolgozást helyi videófájlokkal ellenőriztem, az eredeti és a feldolgozott videót összehasonlítottam.
+
+### 5.4. Beállítások és statisztikák kialakítása
+
+**Feladat:** A kép- és videófeldolgozás közös beállításainak, valamint a feldolgozás utáni statisztikáknak a megvalósítása.
+
+**Prompt:** Hogyan lehet Streamlitben olyan beállításokat létrehozni, amelyekkel külön kapcsolható az arcok és rendszámok anonimizálása, állítható az elmosás erőssége és a rendszámfelismerés küszöbértéke?
+
+**Kapott eredmény:** Segítséget kaptam a beállítások felhasználói felületen történő megjelenítéséhez és a paraméterek továbbadásához a képfeldolgozó és videófeldolgozó folyamatoknak. A statisztikák között megjelenik többek között a felismert arcok és rendszámok száma, a feldolgozási idő és videóknál az átlagos feldolgozási FPS.
+
+**Ellenőrzés:** A beállításokat képekkel és videókkal is ellenőriztem, és megvizsgáltam, hogy a kiválasztott értékek hatással vannak-e a feldolgozásra.
+
+### 5.5. Hibakeresés
+
+**Feladat:** A képfeldolgozó és videófeldolgozó rendszer működése során felmerülő hibák javítása.
 
 **Prompt:** Segíts a Python képfeldolgozó kódban jelentkező hiba elemzésében és javításában.
 
 **Kapott eredmény:** Hibakeresési javaslatokat és lehetséges megoldásokat kaptam.
 
-**Ellenőrzés:** A módosításokat a helyi fejlesztőkörnyezetben teszteltem.
+**Ellenőrzés:** A módosításokat a helyi fejlesztőkörnyezetben ellenőriztem.
 
 *Megjegyzés: A fenti promptok a felhasznált utasítások tartalmát összefoglaló példák.*
 
@@ -90,23 +117,10 @@ A javasolt módosításokat a helyi fejlesztőkörnyezetben teszteltem.
 
 A fejlesztés során a kapott kódokat és javaslatokat nem tekintettem automatikusan hibátlannak.
 
-A megoldásokat a helyi Python-környezetben ellenőriztem, és a működést valódi tesztképekkel vizsgáltam.
+A megoldásokat a helyi Python-környezetben ellenőriztem, és a működést tesztképekkel, valamint videófájlokkal vizsgáltam.
 
 A tesztelés során ellenőriztem:
 
 - Az objektumfelismerés működését.
 - Az arcfelismerést.
-- A rendszámtáblák felismerését.
-- Az automatikus anonimizálást.
-- A diagnosztikai kép létrehozását.
-- A Streamlit felhasználói felület működését.
-
-A tesztelés során az alkalmazás sikeresen felismerte és elhomályosította az arcokat és a rendszámtáblákat.
-
-## 7. Összegzés
-
-A ChatGPT a SmartBlur fejlesztése során programozási, technikai és hibakeresési segítséget biztosított.
-
-A projekt egyes kódrészei önálló munkával, más részei AI segítségével készültek.
-
-Az AI-eszköz támogatta a fejlesztési folyamatot, azonban a kapott megoldások integrálása és működésük ellenőrzése a projekt megvalósításának részét képezte.
+- A rendszámtá
