@@ -1,79 +1,41 @@
 
-# ============================================================
-# SZÜKSÉGES KÖNYVTÁRAK IMPORTÁLÁSA
-# ============================================================
-
 import os
 import shutil
 import cv2
-
 from ultralytics import YOLO
 
 
-# ============================================================
-# PROJEKT ÉS MODELLÚTVONALAK
-# ============================================================
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-BASE_DIR = os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__))
-)
+OBJECT_MODEL_PATH = os.path.join(BASE_DIR, "yolo26n.pt")
+PLATE_MODEL_PATH = os.path.join(BASE_DIR, "models", "license_plate.pt")
 
-# YOLO26n objektumfelismerő modell
-OBJECT_MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "yolo26n.pt"
-)
-
-# Rendszámfelismerő modell
-PLATE_MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "models",
-    "license_plate.pt"
-)
-
-# YuNet arcfelismerő modell eredeti helye
 FACE_MODEL_SOURCE_PATH = os.path.join(
     BASE_DIR,
     "models",
     "face_detection_yunet_2023mar.onnx"
 )
 
-# YuNet modell ékezetmentes elérési útvonala
-FACE_MODEL_DIR = r"C:\SmartBlurModels"
 
+FACE_MODEL_DIR = r"C:\SmartBlurModels"
 FACE_MODEL_PATH = os.path.join(
     FACE_MODEL_DIR,
     "face_detection_yunet_2023mar.onnx"
 )
 
-# Feldolgozott képek mentési helye
-OUTPUT_DIR = os.path.join(
-    BASE_DIR,
-    "output"
-)
+OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 
-
-# ============================================================
-# YUNET MODELL ELŐKÉSZÍTÉSE
-# ============================================================
 
 def prepare_face_model():
-
-    # Ellenőrizzük, hogy az eredeti modell létezik-e.
     if not os.path.exists(FACE_MODEL_SOURCE_PATH):
         raise FileNotFoundError(
-            f"Nem található az arcfelismerő modell: "
-            f"{FACE_MODEL_SOURCE_PATH}"
+            f"Nem található az arcfelismerő modell: {FACE_MODEL_SOURCE_PATH}"
         )
 
-    # Célmappa létrehozása.
     os.makedirs(FACE_MODEL_DIR, exist_ok=True)
 
-    source_size = os.path.getsize(
-        FACE_MODEL_SOURCE_PATH
-    )
+    source_size = os.path.getsize(FACE_MODEL_SOURCE_PATH)
 
-    # Ellenőrizzük, szükséges-e a modell másolása.
     target_needs_copy = (
         not os.path.exists(FACE_MODEL_PATH)
         or os.path.getsize(FACE_MODEL_PATH) != source_size
@@ -90,37 +52,20 @@ def prepare_face_model():
             f"A YuNet modell nem található: {FACE_MODEL_PATH}"
         )
 
-    print(
-        f"YuNet modell előkészítve: {FACE_MODEL_PATH}"
-    )
+    print(f"YuNet modell előkészítve: {FACE_MODEL_PATH}")
 
-# ============================================================
-# AI-MODELLEK BETÖLTÉSE
-# ============================================================
 
 print("SmartBlur modellek betöltése...")
 
-# YOLO26n objektumfelismerő modell
 object_model = YOLO(OBJECT_MODEL_PATH)
-
-# YOLO rendszámfelismerő modell
 plate_model = YOLO(PLATE_MODEL_PATH)
 
-# YuNet modell előkészítése
 prepare_face_model()
 
 print("SmartBlur modellek sikeresen betöltve!")
 
-
-# ============================================================
-# KOORDINÁTÁK ÁTALAKÍTÁSA
-# ============================================================
-
 def convert_coordinates(x, y, w, h, offset_x, offset_y):
-    """
-    A kivágott kép koordinátáit visszaalakítja
-    az eredeti kép koordinátáira.
-    """
+    """A kivágott kép koordinátáit visszaalakítja az eredeti kép koordinátáira."""
 
     return (
         int(x + offset_x),
@@ -129,28 +74,15 @@ def convert_coordinates(x, y, w, h, offset_x, offset_y):
         int(h)
     )
 
-# ============================================================
-# IOU SZÁMÍTÁS
-# ============================================================
 
 def calculate_iou(box1, box2):
-    """
-    Kiszámítja két téglalap metszetének
-    és egyesítésének arányát.
-    """
+    """Kiszámítja két téglalap metszetének és egyesítésének arányát."""
 
     x1 = max(box1[0], box2[0])
     y1 = max(box1[1], box2[1])
 
-    x2 = min(
-        box1[0] + box1[2],
-        box2[0] + box2[2]
-    )
-
-    y2 = min(
-        box1[1] + box1[3],
-        box2[1] + box2[3]
-    )
+    x2 = min(box1[0] + box1[2], box2[0] + box2[2])
+    y2 = min(box1[1] + box1[3], box2[1] + box2[3])
 
     intersection_width = max(0, x2 - x1)
     intersection_height = max(0, y2 - y1)
@@ -168,15 +100,8 @@ def calculate_iou(box1, box2):
     return intersection / union
 
 
-# ============================================================
-# DUPLIKÁLT TALÁLATOK SZŰRÉSE
-# ============================================================
-
 def remove_duplicates(boxes, threshold=0.5):
-    """
-    Eltávolítja az egymást nagymértékben
-    átfedő téglalapokat.
-    """
+    """Eltávolítja az egymást nagymértékben átfedő téglalapokat."""
 
     filtered_boxes = []
 
@@ -193,14 +118,9 @@ def remove_duplicates(boxes, threshold=0.5):
 
     return filtered_boxes
 
-# ============================================================
-# DUPLIKÁLT ARCFELISMERÉSEK SZŰRÉSE
-# ============================================================
 
 def is_duplicate_face(box, existing_faces):
-    """
-    Kiszűri a már felismert arcok ismételt találatait.
-    """
+    """Kiszűri a már felismert arcok ismételt találatait."""
 
     center_x = box[0] + box[2] / 2
     center_y = box[1] + box[3] / 2
@@ -220,14 +140,8 @@ def is_duplicate_face(box, existing_faces):
     return False
 
 
-# ============================================================
-# GAUSSIAN BLUR ALKALMAZÁSA
-# ============================================================
-
-def blur_region(image, box):
-    """
-    Gaussian blur alkalmazása a megadott képrészleten.
-    """
+def blur_region(image, box, blur_strength=51):
+    """Gaussian blur alkalmazása a megadott képrészleten."""
 
     x, y, w, h = box
 
@@ -247,25 +161,27 @@ def blur_region(image, box):
     if region.size == 0:
         return
 
+    kernel_size = max(3, int(blur_strength))
+    if kernel_size % 2 == 0:
+        kernel_size += 1
+
     blurred = cv2.GaussianBlur(
         region,
-        (51, 51),
+        (kernel_size, kernel_size),
         30
     )
 
     image[y:y + h, x:x + w] = blurred
 
-# ============================================================
-# FŐ KÉPFELDOLGOZÓ FÜGGVÉNY
-# ============================================================
-
-def process_image(image_path):
+def process_image(
+    image_path,
+    blur_strength=51,
+    blur_faces=True,
+    blur_plates=True,
+    plate_confidence=0.25
+):
 
     print("\nSmartBlur feldolgozás elindult!")
-
-    # --------------------------------------------------------
-    # 1. EREDETI KÉP BETÖLTÉSE
-    # --------------------------------------------------------
 
     image = cv2.imread(image_path)
 
@@ -278,22 +194,16 @@ def process_image(image_path):
 
     print(f"Kép mérete: {width} x {height}")
 
-    # --------------------------------------------------------
-    # 2. YUNET ARCFELISMERŐ MODELL ELŐKÉSZÍTÉSE
-    # --------------------------------------------------------
-
-    face_detector = cv2.FaceDetectorYN.create(
-        FACE_MODEL_PATH,
-        "",
-        (320, 320),
-        0.7,
-        0.3,
-        5000
-    )
-
-    # --------------------------------------------------------
-    # 3. EMBEREK ÉS AUTÓK FELISMERÉSE YOLO SEGÍTSÉGÉVEL
-    # --------------------------------------------------------
+    face_detector = None
+    if blur_faces:
+        face_detector = cv2.FaceDetectorYN.create(
+            FACE_MODEL_PATH,
+            "",
+            (320, 320),
+            0.7,
+            0.3,
+            5000
+        )
 
     print("\n1. modell: Emberek és autók felismerése...")
 
@@ -309,6 +219,7 @@ def process_image(image_path):
     car_boxes = []
 
     for result in object_results:
+
         for box in result.boxes:
 
             class_id = int(box.cls[0])
@@ -330,13 +241,13 @@ def process_image(image_path):
             if box_width <= 0 or box_height <= 0:
                 continue
 
-            # COCO 0 = személy
+            # COCO 0 = person
             if class_id == 0:
                 person_boxes.append(
                     (x1, y1, box_width, box_height)
                 )
 
-            # COCO 2 = autó
+            # COCO 2 = car
             elif class_id == 2:
                 car_boxes.append(
                     (x1, y1, box_width, box_height)
@@ -355,15 +266,12 @@ def process_image(image_path):
     print(f"Ember régiók: {len(person_boxes)}")
     print(f"Autó régiók: {len(car_boxes)}")
 
-    # --------------------------------------------------------
-    # 4. ARCFELISMERÉS YUNET SEGÍTSÉGÉVEL
-    # --------------------------------------------------------
 
     print("\n2. modell: Arcok felismerése...")
 
     face_boxes = []
 
-    for person_box in person_boxes:
+    for person_box in (person_boxes if blur_faces else []):
 
         x, y, w, h = person_box
 
@@ -409,16 +317,11 @@ def process_image(image_path):
                 face_boxes.append(full_face_box)
 
     print(f"Felismert arcok: {len(face_boxes)}")
-    
-    # --------------------------------------------------------
-    # 5. RENDSZÁMFELISMERÉS
-    # --------------------------------------------------------
-
     print("\n3. modell: Rendszámok felismerése...")
 
     plate_boxes = []
 
-    for car_box in car_boxes:
+    for car_box in (car_boxes if blur_plates else []):
 
         x, y, w, h = car_box
 
@@ -432,7 +335,7 @@ def process_image(image_path):
 
         plate_results = plate_model(
             car_crop,
-            conf=0.25,
+            conf=plate_confidence,
             iou=0.45,
             verbose=False
         )
@@ -470,13 +373,8 @@ def process_image(image_path):
 
     print(f"Felismert rendszámok: {len(plate_boxes)}")
 
-    # --------------------------------------------------------
-    # 6. DIAGNOSZTIKAI KÉP ELKÉSZÍTÉSE
-    # --------------------------------------------------------
-
     diagnostic_image = image.copy()
 
-    # Arcok: zöld keret
     for box in face_boxes:
 
         x, y, w, h = box
@@ -489,7 +387,6 @@ def process_image(image_path):
             2
         )
 
-    # Rendszámok: piros keret
     for box in plate_boxes:
 
         x, y, w, h = box
@@ -501,25 +398,17 @@ def process_image(image_path):
             (0, 0, 255),
             2
         )
-
-
-    # --------------------------------------------------------
-    # 7. ANONIMIZÁLÁS
-    # --------------------------------------------------------
+---------------------------------------------------
 
     print("\nAnonimizálás folyamatban...")
 
     anonymized_image = image.copy()
 
     for box in face_boxes:
-        blur_region(anonymized_image, box)
+        blur_region(anonymized_image, box, blur_strength)
 
     for box in plate_boxes:
-        blur_region(anonymized_image, box)
-
-    # --------------------------------------------------------
-    # 8. EREDMÉNYEK MENTÉSE
-    # --------------------------------------------------------
+        blur_region(anonymized_image, box, blur_strength)
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -532,11 +421,6 @@ def process_image(image_path):
         os.path.join(OUTPUT_DIR, "anonymized.jpg"),
         anonymized_image
     )
-
-    # --------------------------------------------------------
-    # 9. FELISMERÉSI STATISZTIKÁK
-    # --------------------------------------------------------
-
     face_count = len(face_boxes)
     plate_count = len(plate_boxes)
 
@@ -550,11 +434,6 @@ def process_image(image_path):
     print(os.path.join(OUTPUT_DIR, "anonymized.jpg"))
 
     print("\nSmartBlur feldolgozás befejeződött!")
-
-    # --------------------------------------------------------
-    # 10. EREDMÉNYEK VISSZAADÁSA A STREAMLITNEK
-    # --------------------------------------------------------
-
     return {
         "anonymized": cv2.cvtColor(
             anonymized_image,
